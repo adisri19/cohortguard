@@ -115,6 +115,38 @@ def test_api_suppression_threshold_and_canary_absence(tmp_path: Path) -> None:
         r_demo = client.post("/api/demo/bad-input", json={"scenario_id": scenario})
         assert r_demo.status_code == 200
 
+    # Adversarial regression: single-letter or substring drug filter must NOT match via LIKE %a%
+    r_sub_drug = client.post("/api/cohorts/count", json={"filters": [{"kind": "drug", "generic_name": "a"}]})
+    assert r_sub_drug.status_code == 403
+    assert r_sub_drug.json()["code"] == "COHORT_TOO_SMALL"
+
+    # Adversarial regression: NaN, Infinity, empty filters, >5 filters, invalid operator -> 422 without echo
+    for bad_payload in (
+        {"filters": []},
+        {"filters": [{"kind": "diagnosis", "code": "44054006"}] * 6},
+        {"filters": [{"kind": "lab", "code": "4548-4", "operator": "gt", "value": "NaN"}]},
+        {"filters": [{"kind": "lab", "code": "4548-4", "operator": "gt", "value": "Infinity"}]},
+        {"filters": [{"kind": "lab", "code": "4548-4", "operator": "LIKE", "value": "5.7"}]},
+    ):
+        r_bad = client.post("/api/cohorts/count", json=bad_payload)
+        assert r_bad.status_code == 422
+        assert r_bad.json()["code"] == "VALIDATION_ERROR"
+
+    # Multi-filter AND intersection (diagnosis + drug + lab = 10) + no-store header
+    r_multi = client.post(
+        "/api/cohorts/count",
+        json={
+            "filters": [
+                {"kind": "diagnosis", "code": "44054006"},
+                {"kind": "drug", "generic_name": "metformin"},
+                {"kind": "lab", "code": "4548-4", "operator": "gt", "value": "5.7", "unit": "%"},
+            ]
+        },
+    )
+    assert r_multi.status_code == 200
+    assert r_multi.json()["count"] == 10
+    assert r_multi.headers.get("cache-control") == "no-store"
+
 
 def test_api_not_ready_returns_503(tmp_path: Path) -> None:
     missing_store = tmp_path / "does_not_exist.duckdb"

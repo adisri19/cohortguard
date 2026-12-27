@@ -192,6 +192,7 @@ def _ingest_patients(
 
     conflicting_ids = {pid for pid, bdates in id_birthdates.items() if len(bdates) > 1}
     seen_ids: set[str] = set()
+    seen_pkeys: set[str] = set()
     patient_key_map: dict[str, str] = {}
     accepted_rows: list[tuple[str, str]] = []
 
@@ -218,8 +219,9 @@ def _ingest_patients(
 
         seen_ids.add(trimmed_id)
         pkey = pseudonymizer.token("patient", trimmed_id)
-        if pkey in patient_key_map.values():
+        if pkey in seen_pkeys:
             raise StorageError("HMAC collision detected on patient key.", "KEY_COLLISION")
+        seen_pkeys.add(pkey)
         patient_key_map[trimmed_id] = pkey
         accepted_rows.append((pkey, birth_iso))
         stats.accepted_rows += 1

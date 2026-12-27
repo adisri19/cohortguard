@@ -125,3 +125,19 @@ def test_ledger_contains_no_raw_pii(tmp_path: Path) -> None:
         assert canary not in ledger_text
     entry = json.loads(ledger_text.strip().splitlines()[0])
     assert entry["primary_reason"] == "INVALID_DATE"
+
+
+def test_repeat_pipeline_idempotency(tmp_path: Path) -> None:
+    ds = SyntheticDatasetBuilder()
+    for i in range(1, 12):
+        ds.add_qualifying_patient(i)
+    data_dir = ds.write(tmp_path / "data")
+    cfg = CohortGuardConfig(output_dir=tmp_path / "out", hmac_key=TEST_HMAC_KEY, duckdb_threads=1)
+
+    m1 = run_ingestion(data_dir, cfg)
+    c1 = run_research_sql(cfg.store_path, threads=1).distinct_count
+    m2 = run_ingestion(data_dir, cfg)
+    c2 = run_research_sql(cfg.store_path, threads=1).distinct_count
+
+    assert c1 == c2 == 11
+    assert m1["tables"] == m2["tables"]

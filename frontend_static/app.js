@@ -38,6 +38,8 @@
   async function loadResearch() {
     const qEl = document.getElementById("research-question");
     const box = document.getElementById("research-result");
+    const btn = document.getElementById("run-research-btn");
+    btn.disabled = true;
     showBox(box, "", "Running research query...");
     try {
       const res = await fetch("/api/research");
@@ -58,6 +60,8 @@
       }
     } catch {
       showBox(box, "err", "Failed to reach /api/research. Verify backend is running.");
+    } finally {
+      btn.disabled = false;
     }
   }
 
@@ -147,6 +151,8 @@
   document.getElementById("cohort-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const box = document.getElementById("explorer-result");
+    const submitBtn = e.target.querySelector("button[type='submit']");
+    submitBtn.disabled = true;
     const kind = filterKind.value;
     let flt;
     if (kind === "diagnosis") {
@@ -180,6 +186,8 @@
       }
     } catch {
       showBox(box, "err", "Network error querying /api/cohorts/count.");
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 

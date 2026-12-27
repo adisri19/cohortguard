@@ -112,6 +112,13 @@ def create_app(
     app.state.min_cohort_size = min_cohort_size
     app.state.threads = threads
 
+    @app.middleware("http")
+    async def _no_store_api_cache(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.exception_handler(RequestValidationError)
     async def _validation_error_handler(_request: Request, _exc: RequestValidationError) -> JSONResponse:
         # Sanitized 422: never echo raw user input (prevents PII/injection reflection)

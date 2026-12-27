@@ -44,9 +44,10 @@ def count_cohort_patients(
                 )
             else:
                 where_clauses.append(
-                    "EXISTS (SELECT 1 FROM medications m WHERE m.patient_key = p.patient_key AND m.generic_name LIKE ?)"
+                    "EXISTS (SELECT 1 FROM medications m WHERE m.patient_key = p.patient_key "
+                    "AND list_contains(string_split(m.generic_name, ' + '), ?))"
                 )
-                params.append(f"%{flt.generic_name}%")
+                params.append(flt.generic_name)
         elif isinstance(flt, LabFilter):
             sql_op = _OP_MAP[flt.operator]
             if flt.unit is not None:
