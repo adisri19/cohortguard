@@ -143,7 +143,9 @@ cohortguard/
 
 Every source logical row is assigned **exactly one** exclusive outcome (`ACCEPTED`, `REJECTED`, or `REMOVED_DUPLICATE`), guaranteeing the invariant:
 
-$$\text{source\_logical\_rows} = \text{accepted\_rows} + \text{rejected\_rows} + \text{removed\_duplicate\_rows}$$
+```text
+source_logical_rows = accepted_rows + rejected_rows + removed_duplicate_rows
+```
 
 ```mermaid
 flowchart LR
