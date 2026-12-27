@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-2.0.1-FFF000?logo=duckdb&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.169-009688?logo=fastapi&logoColor=white)
-![Tests](https://img.shields.io/badge/pytest-36%20passed-2ea44f)
+![Tests](https://img.shields.io/badge/pytest-37%20passed-2ea44f)
 ![Lint](https://img.shields.io/badge/ruff-0%20errors-0f766e)
 ![Dataset](https://img.shields.io/badge/Dataset-MITRE%20Coherent%20(CC%20BY%204.0)-blue)
 
@@ -26,7 +26,7 @@ Executed on macOS `arm64` (Python `3.12.13`, DuckDB `2.0.1`) against the full `1
 - **One-Command Pipeline (`cohortguard run`):** Completed in **`12.18 s`** (ingestion + normalization + SQL query + independent Python oracle + proof card).
 - **100% Row Conservation:** Verified across all 4 tables (`patients.csv`: `3,539`; `conditions.csv`: `35,874`; `medications.csv`: `371,210` including `70` `STOP_BEFORE_START` + `94` exact duplicates; `observations.csv`: `1,480,409` including `14,650` `WRONG_UNIT` + `1,271` exact duplicates).
 - **Research Answer:** **`66` distinct patients** — independently verified with exact `patient_key` set equality between parameterized DuckDB SQL (`18.62 ms`) and a pure-Python oracle (`38.84 ms`).
-- **Automated Test Suite:** `36 passed in 0.56s` (`pytest -v`) and `0` lint issues (`ruff check`).
+- **Automated Test Suite:** `37 passed in 0.88s` (`pytest -v`) and `0` lint issues (`ruff check`).
 
 ---
 
@@ -361,7 +361,7 @@ curl -s -X POST http://127.0.0.1:8000/api/cohorts/count \
 
 ## 8. Testing, Performance & Operational Reliability
 
-### Automated Test Suite (`36 passed in 0.56s`)
+### Automated Test Suite (`37 passed in 0.88s`)
 ```bash
 pytest -v
 ruff check cohortguard tests
@@ -381,7 +381,7 @@ Candidate stores are built at `var/.candidate_<run_id>.duckdb`, validated for fo
 |---|---|---|
 | **Data Correctness** | 25 | 4-file ingestion, `100%` row conservation (`1,891,032` rows in `12.18s`), exact calendar dates/age/units/generic drugs, SQL (`18.62 ms`) & Python oracle (`38.84 ms`) set equality (`66` distinct patients). |
 | **Privacy & Safety** | 25 | Domain-separated HMAC-SHA256, `0600` local key, zero PII in DB/ledger/API/422 errors, `< 10` suppression (`HTTP 403`), 5 bad-input demos, written differencing analysis. |
-| **Code Quality** | 20 | Modular Python 3.12 package, typed Pydantic DTOs, parameterized SQL, `36/36` passing pytest tests, `0` ruff errors, CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). |
+| **Code Quality** | 20 | Modular Python 3.12 package, typed Pydantic DTOs, parameterized SQL, `37/37` passing pytest tests, `0` ruff errors, CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). |
 | **Original Thinking** | 15 | **Research Proof Card** (`var/proof_card.json` + `/api/proof-card`) binding snapshot metadata, conservation, oracle verification, and reproduction command. *(Optional date shifting intentionally omitted to protect 18th-birthday boundary invariants.)* |
 | **Demo & Explanation** | 15 | Live offline-ready dashboard, [`docs/ONE_PAGE.md`](docs/ONE_PAGE.md), chronological [`docs/AI_LOG.md`](docs/AI_LOG.md), [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md), [`docs/INTERVIEW_GUIDE.md`](docs/INTERVIEW_GUIDE.md). |
 

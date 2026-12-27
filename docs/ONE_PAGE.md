@@ -22,6 +22,6 @@ CohortGuard is a local-first modular monolith: **Python 3.12** streaming CSV nor
 - **Omitted:** Optional date shifting was omitted to protect the 18th-birthday boundary invariant under constant day shifts without risking P0 stability; multi-tenant auth and differencing state were omitted per official brief ("you don't need to code that part").
 
 ## 5. Honest AI Usage Log Summary
-- **AI Used For:** Scaffolding the modular Python pipeline, DuckDB SQL, independent oracle, FastAPI endpoints, offline dashboard, and 36-test pytest suite (Antigravity / Gemini Hydrogen Medium).
+- **AI Used For:** Scaffolding the modular Python pipeline, DuckDB SQL, independent oracle, FastAPI endpoints, offline dashboard, and 37-test pytest suite (Antigravity / Gemini Hydrogen Medium).
 - **Errors Caught & Fixed:** (1) Initial `duckdb.executemany` and `read_csv` failed on 0-row filtered tables (caught by conflict/all-rejected tests; fixed with empty-table guards). (2) `pytest` initially failed collection without `pythonpath = ["."]` in `pyproject.toml`. (3) Ruff flagged `E501` line-length and unused imports; fixed and verified `36 passed` + `0 lint errors`.
-- **Verification:** All counts, timings, and test passes (`36 passed in 0.57s`) were directly executed and observed locally.
+- **Verification:** All counts, timings, and test passes (`37 passed in 0.88s`) were directly executed and observed locally.
