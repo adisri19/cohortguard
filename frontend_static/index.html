@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CohortGuard — Mini Clinical Data Platform</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">CG</span>
+      <div>
+        <h1>CohortGuard</h1>
+        <p class="subtitle">Privacy-First Clinical Data Pipeline &amp; Aggregate Query Platform (Synthetic Data)</p>
+      </div>
+    </div>
+    <div class="status-pill" id="health-pill" role="status" aria-live="polite">
+      <span class="dot" id="health-dot"></span>
+      <span id="health-text">Checking store...</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" aria-label="Primary Navigation">
+      <button class="nav-btn active" data-tab="research">Research &amp; Proof</button>
+      <button class="nav-btn" data-tab="explorer">Cohort Explorer</button>
+      <button class="nav-btn" data-tab="quality">Data Quality</button>
+      <button class="nav-btn" data-tab="privacy">Privacy &amp; Bad-Input Lab</button>
+      <button class="nav-btn" data-tab="methodology">Methodology</button>
+    </nav>
+
+    <main class="content">
+      <section id="tab-research" class="tab-panel active" aria-labelledby="research-heading">
+        <h2 id="research-heading">Official Research Question</h2>
+        <div class="card">
+          <p class="question-text" id="research-question">Loading question...</p>
+          <ul class="def-list">
+            <li><strong>Type 2 Diabetes:</strong> SNOMED <code>44054006</code> on any calendar date.</li>
+            <li><strong>First Metformin:</strong> Earliest valid <code>START</code> calendar date among metformin prescriptions.</li>
+            <li><strong>Age &ge; 18:</strong> Completed calendar years at first metformin date (Feb 29 clamped to Feb 28).</li>
+            <li><strong>HbA1c &gt; 5.7%:</strong> LOINC <code>4548-4</code> in canonical unit <code>%</code>, strictly &gt; 5.7, on a strictly later calendar day.</li>
+          </ul>
+          <div class="actions">
+            <button id="run-research-btn" class="primary-btn">Run Research Query</button>
+          </div>
+          <div id="research-result" class="result-box" aria-live="polite"></div>
+        </div>
+
+        <h3>Research Proof Card</h3>
+        <div class="card" id="proof-card-box">
+          <p class="muted">Loading proof card...</p>
+        </div>
+      </section>
+
+      <section id="tab-explorer" class="tab-panel" aria-labelledby="explorer-heading">
+        <h2 id="explorer-heading">Aggregate Cohort Explorer</h2>
+        <p class="muted">Returns distinct patient counts only. Cohorts smaller than 10 are suppressed (HTTP 403).</p>
+        <div class="card">
+          <form id="cohort-form">
+            <div class="form-row">
+              <label for="filter-kind">Filter Type</label>
+              <select id="filter-kind" name="kind">
+                <option value="diagnosis">Diagnosis (SNOMED Code)</option>
+                <option value="drug">Medication (Generic Ingredient)</option>
+                <option value="lab">Lab Measurement (LOINC + Threshold)</option>
+              </select>
+            </div>
+
+            <div id="diagnosis-fields" class="filter-group">
+              <label for="diag-code">SNOMED Code</label>
+              <input id="diag-code" type="text" value="44054006" placeholder="e.g. 44054006">
+            </div>
+
+            <div id="drug-fields" class="filter-group hidden">
+              <label for="drug-name">Generic Ingredient</label>
+              <input id="drug-name" type="text" value="metformin" placeholder="e.g. metformin">
+            </div>
+
+            <div id="lab-fields" class="filter-group hidden">
+              <div class="grid-3">
+                <div>
+                  <label for="lab-code">LOINC Code</label>
+                  <input id="lab-code" type="text" value="4548-4" placeholder="e.g. 4548-4">
+                </div>
+                <div>
+                  <label for="lab-op">Operator</label>
+                  <select id="lab-op">
+                    <option value="gt">&gt; (greater than)</option>
+                    <option value="gte">&ge; (greater or equal)</option>
+                    <option value="lt">&lt; (less than)</option>
+                    <option value="lte">&le; (less or equal)</option>
+                    <option value="eq">= (equal)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="lab-val">Numeric Value</label>
+                  <input id="lab-val" type="text" value="5.7" placeholder="e.g. 5.7">
+                </div>
+              </div>
+              <div class="form-row">
+                <label for="lab-unit">Canonical Unit (optional)</label>
+                <input id="lab-unit" type="text" value="%" placeholder="e.g. %">
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="primary-btn">Count Distinct Patients</button>
+            </div>
+          </form>
+          <div id="explorer-result" class="result-box" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="tab-quality" class="tab-panel" aria-labelledby="quality-heading">
+        <h2 id="quality-heading">Data Quality &amp; Row Conservation</h2>
+        <p class="muted">All counts below represent source/event rows, not distinct patients. Every dropped row is recorded in the local redacted ledger.</p>
+        <div class="card table-wrap" id="quality-box">
+          <p class="muted">Loading quality summary...</p>
+        </div>
+      </section>
+
+      <section id="tab-privacy" class="tab-panel" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading">Privacy &amp; Bad-Input Lab</h2>
+        <p class="muted">Run isolated synthetic bad-input demonstrations without mutating the curated store.</p>
+        <div class="card">
+          <div class="demo-buttons">
+            <button class="secondary-btn demo-btn" data-scenario="wrong_unit">1. Wrong HbA1c Unit (mmol/mol)</button>
+            <button class="secondary-btn demo-btn" data-scenario="impossible_date">2. Impossible Date (2019-02-29)</button>
+            <button class="secondary-btn demo-btn" data-scenario="orphan_patient">3. Orphan Patient Reference</button>
+            <button class="secondary-btn demo-btn" data-scenario="small_cohort">4. Small Cohort (&lt;10 Suppression)</button>
+            <button class="secondary-btn demo-btn" data-scenario="sql_injection">5. Malformed / Injection Filter</button>
+          </div>
+          <div id="demo-result" class="result-box" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="tab-methodology" class="tab-panel" aria-labelledby="method-heading">
+        <h2 id="method-heading">Normalization &amp; Privacy Methodology</h2>
+        <div class="card" id="rules-box">
+          <p class="muted">Loading rules...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
