@@ -7,4 +7,5 @@
 - [x] **P0 Lint:** `ruff check cohortguard tests` (0 errors).
 - [x] **P0 Docs:** `README.md`, `docs/ONE_PAGE.md`, `docs/AI_LOG.md`, `docs/DATA_RULES.md`, `docs/THREAT_MODEL.md`, `docs/DEMO_SCRIPT.md`, `docs/INTERVIEW_GUIDE.md`.
 - [x] **P0 Clean Repo:** `.gitignore` blocks raw CSVs, `.duckdb`, `.hmac.key`, `.venv`, and `var/`.
+- [x] **P0 GitHub Push:** Verified commits pushed to `https://github.com/adisri19/cohortguard.git` (`main`).
 - [ ] **Owner Actions:** Record 2–4 min demo video using `docs/DEMO_SCRIPT.md`, verify GitHub repo visibility/access, and submit before 15:00 IST freeze.
