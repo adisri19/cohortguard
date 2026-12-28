@@ -43,8 +43,10 @@ def build_proposal(out_path: Path) -> None:
     story = [
         Paragraph("CohortGuard: Privacy-First Mini Clinical Data Platform", title_st),
         Paragraph(
-            "Aditya Srivastava (IIIT Nagpur) · Dumroo.ai Hackathon 2026 (Problem 3) · "
-            "Live: https://cohortguard.vercel.app · Repo: https://github.com/adisri19/cohortguard",
+            'Aditya Srivastava (IIIT Nagpur) · Dumroo.ai Hackathon 2026 (Problem 3)<br/>'
+            'Live: <a href="https://cohortguard.vercel.app"><u>https://cohortguard.vercel.app</u></a> · '
+            'Repo: <a href="https://github.com/adisri19/cohortguard"><u>https://github.com/adisri19/cohortguard</u></a> · '
+            'Video: <a href="https://drive.google.com/file/d/1_o3ThIB6oZMQjhO1wOncu53s4IOCx2Oi/view?usp=sharing"><u>Demo Video (Drive)</u></a>',
             sub_st,
         ),
         Spacer(1, 4),

@@ -7,6 +7,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -28,7 +29,14 @@ from reportlab.platypus import (
 
 TITLE = "CohortGuard: A Privacy-Preserving Clinical Data Platform for Reproducible Cohort Analysis"
 AUTHOR_LINE = "Aditya Srivastava — Indian Institute of Information Technology, Nagpur (Dumroo.ai Hackathon 2026)"
-LINKS_LINE = "Repository: https://github.com/adisri19/cohortguard | Live Demo: https://cohortguard.vercel.app"
+REPO_URL = "https://github.com/adisri19/cohortguard"
+DEMO_URL = "https://cohortguard.vercel.app"
+VIDEO_URL = "https://drive.google.com/file/d/1_o3ThIB6oZMQjhO1wOncu53s4IOCx2Oi/view?usp=sharing"
+LINKS_HTML = (
+    f'Repository: <a href="{REPO_URL}"><u>{REPO_URL}</u></a> | '
+    f'Live Demo: <a href="{DEMO_URL}"><u>{DEMO_URL}</u></a> | '
+    f'Demo Video: <a href="{VIDEO_URL}"><u>Google Drive Recording</u></a>'
+)
 ABSTRACT = (
     "Abstract—Clinical data pipelines ingesting multi-file electronic health record extracts must reconcile "
     "heterogeneous timestamps, mixed measurement units, unstandardized drug descriptions, duplicate records, "
@@ -150,6 +158,29 @@ BODY_SECTIONS: list[tuple[str, list[str]]] = [
 ]
 
 
+def _add_hyperlink(paragraph, url: str, text: str) -> None:
+    part = paragraph.part
+    r_id = part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+    new_run = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    rFonts = OxmlElement("w:rFonts")
+    rFonts.set(qn("w:ascii"), "Times New Roman")
+    rFonts.set(qn("w:hAnsi"), "Times New Roman")
+    u = OxmlElement("w:u")
+    u.set(qn("w:val"), "single")
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), "19")
+    rPr.extend([rFonts, u, sz])
+    new_run.append(rPr)
+    t = OxmlElement("w:t")
+    t.text = text
+    new_run.append(t)
+    hyperlink.append(new_run)
+    paragraph._p.append(hyperlink)
+
+
 def _set_two_columns(section) -> None:
     sectPr = section._sectPr
     cols = OxmlElement("w:cols")
@@ -181,9 +212,14 @@ def build_docx(path: Path) -> None:
 
     p_auth = doc.add_paragraph()
     p_auth.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    ra = p_auth.add_run(f"{AUTHOR_LINE}\n{LINKS_LINE}")
+    ra = p_auth.add_run(f"{AUTHOR_LINE}\n")
     ra.font.name = "Times New Roman"
     ra.font.size = Pt(9.5)
+    for label, url in (("Repository: ", REPO_URL), (" | Live Demo: ", DEMO_URL), (" | Video: ", VIDEO_URL)):
+        rl = p_auth.add_run(label)
+        rl.font.name = "Times New Roman"
+        rl.font.size = Pt(9.5)
+        _add_hyperlink(p_auth, url, url if label != " | Video: " else "Demo Video (Google Drive)")
 
     p_abs = doc.add_paragraph(ABSTRACT)
     p_abs.paragraph_format.space_after = Pt(3)
@@ -249,7 +285,7 @@ def build_pdf(path: Path) -> None:
     story = [
         NextPageTemplate("LaterPages"),
         Paragraph(TITLE, t_st),
-        Paragraph(f"{AUTHOR_LINE}<br/>{LINKS_LINE}", a_st),
+        Paragraph(f"{AUTHOR_LINE}<br/>{LINKS_HTML}", a_st),
         Paragraph(ABSTRACT, abs_st),
         Paragraph(INDEX_TERMS, abs_st),
         FrameBreak(),

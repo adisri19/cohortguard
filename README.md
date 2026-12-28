@@ -6,7 +6,7 @@
 
 *Built for Dumroo.ai Hackathon 2026 · Problem 3: Mini Clinical Data Platform*
 
-**Live Public Demo (Synthetic Mode):** https://cohortguard.vercel.app &nbsp;|&nbsp; **Demo Video:** [CohortGuard_Demo.mp4](submission/CohortGuard_Demo.mp4) &nbsp;|&nbsp; **Repository:** https://github.com/adisri19/cohortguard
+**Live Public Demo (Synthetic Mode):** https://cohortguard.vercel.app &nbsp;|&nbsp; **Demo Video:** [Google Drive](https://drive.google.com/file/d/1_o3ThIB6oZMQjhO1wOncu53s4IOCx2Oi/view?usp=sharing) / [Local MP4](submission/CohortGuard_Demo.mp4) &nbsp;|&nbsp; **Repository:** https://github.com/adisri19/cohortguard
 
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-2.0.1-FFF000?logo=duckdb&logoColor=black)
