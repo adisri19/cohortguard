@@ -1,217 +1,310 @@
-"""Generate 2-3 page academic technical proposal in DOCX and PDF (Times New Roman, black on white)."""
+"""Generate a 2-3 page IEEE-inspired monochrome two-column research paper in DOCX and PDF."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    BaseDocTemplate,
+    Frame,
+    FrameBreak,
+    NextPageTemplate,
+    PageTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
-SECTIONS: list[tuple[str, list[str]]] = [
+TITLE = "CohortGuard: Privacy-First Clinical Data Normalization, Row Conservation, and Aggregate Query Verification"
+AUTHOR_LINE = "Aditya Srivastava, IIIT Nagpur — Dumroo.ai Hackathon 2026 (Problem 3)"
+LINKS_LINE = "Repository: https://github.com/adisri19/cohortguard | Live Demo: https://cohortguard.vercel.app"
+ABSTRACT = (
+    "Abstract—Clinical data pipelines ingesting multi-file electronic health record extracts must reconcile "
+    "heterogeneous timestamps, mixed measurement units, unstandardized drug descriptions, duplicate records, "
+    "and direct patient identifiers without leaking sensitive attributes. CohortGuard is a local-first clinical "
+    "normalization and aggregate query platform built with Python 3.12, DuckDB 2.0.1, and FastAPI 0.169. Every "
+    "source logical record receives an exclusive outcome (ACCEPTED, REJECTED, or REMOVED_DUPLICATE) in a "
+    "redacted JSONL ledger, direct identifiers are dropped or replaced with domain-separated HMAC-SHA256 tokens, "
+    "and every aggregate endpoint suppresses cohorts smaller than 10 distinct patients (HTTP 403). On the "
+    "1,891,032-row organizer dataset, end-to-end ingestion and verification completed in 12.18 s with 100% "
+    "row conservation, and parameterized DuckDB SQL (18.62 ms) achieved exact set equality with an independent "
+    "pure-Python oracle (38.84 ms) at 66 distinct patients. A 35-patient synthetic demonstration mode is "
+    "publicly deployed at https://cohortguard.vercel.app with 38/38 passing automated tests."
+)
+INDEX_TERMS = (
+    "Index Terms—Clinical data normalization, DuckDB, HMAC-SHA256 pseudonymization, minimum cohort suppression, "
+    "row conservation, independent oracle verification."
+)
+
+BODY_SECTIONS: list[tuple[str, list[str]]] = [
     (
-        "1. Problem Statement and Research Objectives",
+        "I. INTRODUCTION",
         [
-            "CohortGuard addresses Problem 3 (Mini Clinical Data Platform) of the Dumroo.ai Hackathon 2026. "
-            "The system ingests four synthetic clinical CSV files (patients.csv, conditions.csv, medications.csv, "
-            "and observations.csv totaling 1,891,032 source records), normalizes heterogeneous schemas into a single "
-            "coherent analytical store, records every rejected or deduplicated row with an explicit reason in a "
-            "redacted audit ledger, pseudonymizes all direct identifiers, and exposes an aggregate-only query "
-            "interface that suppresses cohorts smaller than 10 distinct patients.",
-            "The primary research question requires counting distinct patients who: (a) were at least 18 completed "
-            "calendar years old on the earliest valid START calendar date of any metformin prescription; (b) carry "
-            "a Type 2 Diabetes diagnosis (SNOMED CT code 44054006) on any valid calendar date; and (c) have at least "
-            "one HbA1c observation (LOINC 4548-4) in canonical percent (%) units strictly greater than 5.7 on a "
-            "strictly later calendar day than their first metformin prescription.",
+            "Healthcare cohort discovery requires joining longitudinal patient demographics, diagnoses, prescriptions, "
+            "and laboratory observations while preserving strict data-lineage accounting and privacy guarantees. "
+            "CohortGuard addresses Problem 3 of the Dumroo.ai Hackathon 2026 by transforming four raw CSV extracts "
+            "(patients.csv, conditions.csv, medications.csv, and observations.csv) into a curated analytical store "
+            "and answering the target research question: counting distinct patients aged 18 or over at their earliest "
+            "metformin prescription, diagnosed with Type 2 Diabetes (SNOMED CT 44054006) on any date, and having at "
+            "least one HbA1c measurement (LOINC 4548-4) strictly above 5.7% on a strictly later calendar day.",
+            "The system accepts any directory matching the four-file schema via --data-dir without hardcoded patient "
+            "identifiers, magic constants, or dataset-specific shortcuts.",
         ],
     ),
     (
-        "2. System Architecture and Technology Decisions",
+        "II. SYSTEM ARCHITECTURE AND TRUST BOUNDARIES",
         [
-            "CohortGuard is implemented as a local-first modular monolith in Python 3.12 backed by DuckDB 2.0.1, "
-            "FastAPI 0.169, Pydantic 2.14, and an offline-capable static HTML/CSS/JavaScript frontend. DuckDB was "
-            "selected over row-oriented stores because analytical column scans over 1.48 million observations "
-            "complete in under 20 milliseconds while supporting native DECIMAL(18,6) arithmetic and single-file "
-            "atomic replacement.",
-            "Ingestion and querying are separated across four trust boundaries: (1) read-only raw CSV files; "
-            "(2) an ephemeral 0700 staging directory where streaming Python normalization and HMAC-SHA256 "
-            "pseudonymization occur in memory before any database write; (3) an atomic candidate DuckDB build "
-            "validated for foreign-key integrity and row conservation before os.replace publication; and "
-            "(4) a read-only FastAPI boundary enforcing Pydantic extra='forbid' validation, rate limiting, "
-            "security headers, and minimum cohort suppression.",
+            "CohortGuard separates execution across four trust boundaries: (1) read-only raw CSVs; (2) an ephemeral "
+            "0700 staging directory for streaming normalization and HMAC-SHA256 pseudonymization; (3) an atomic "
+            "candidate DuckDB 2.0.1 store validated for foreign-key integrity, schema version, and row conservation "
+            "before os.replace publication into curated.duckdb; and (4) a read-only FastAPI boundary enforcing "
+            "Pydantic extra='forbid' validation, Content-Security-Policy (default-src 'self'), 16 KB POST limits, "
+            "sliding-window rate limiting (120 req/min/IP), and minimum cohort suppression.",
+            "DuckDB was chosen for vectorized columnar scans over 1.48M observations, native DECIMAL(18,6) "
+            "precision, and single-file atomic replacement without external database daemons.",
         ],
     ),
     (
-        "3. Data Ingestion, Normalization, and Row Conservation",
+        "III. INGESTION, NORMALIZATION, AND CONSERVATION",
         [
-            "Every source logical record is parsed with UTF-8 BOM support (utf-8-sig), CRLF handling, and full "
-            "quoted-field support. Each row receives exactly one exclusive outcome: ACCEPTED, REJECTED, or "
-            "REMOVED_DUPLICATE. Across all four tables, CohortGuard enforces the conservation invariant: "
+            "CSV records are streamed with UTF-8 BOM support (utf-8-sig), CRLF normalization, and RFC-4180 quoted "
+            "newline handling. Each logical row receives one exclusive outcome, enforcing the conservation law: "
             "source_logical_rows = accepted_rows + rejected_rows + removed_duplicate_rows.",
-            "Calendar dates and timestamps are validated by a strict regular-expression and calendar parser that "
-            "rejects impossible dates (such as 2019-02-29 or 2020-04-30T25:00:00Z) and preserves the as-written "
-            "local calendar date without converting timezone offsets to UTC. Interval validity requires STOP >= START. "
-            "Exact age in completed calendar years is computed at the earliest valid metformin START date, with "
-            "February 29 birthdays clamped to February 28 in non-leap years.",
-            "Medication normalization strips strength, salt, and dosage-form tokens to extract sorted canonical "
-            "generic ingredients. Metformin identification requires a case-insensitive whole-word boundary "
-            "(\\bmetformin\\b), preventing false positives such as metforminx. Lab normalization assigns one "
-            "canonical unit per numeric LOINC code (pinning 4548-4 to %), normalizes unambiguous aliases (percent, "
-            "pct, [iU]/L), rejects incompatible units as WRONG_UNIT, and parses numeric values as exact Decimal "
-            "instances while rejecting NaN and Infinity. Conflicting patient birthdates are quarantined, and all "
-            "events referencing missing or quarantined patients are rejected as ORPHAN_PATIENT.",
+            "Calendar dates are parsed by a strict ISO validator rejecting impossible dates (e.g., 2019-02-29, "
+            "2020-04-30T25:00:00Z) and extracting the as-written YYYY-MM-DD calendar date without UTC conversion. "
+            "Interval checks reject STOP < START (70 rows in medications.csv). Conflicting patient birthdates are "
+            "quarantined (CONFLICTING_PATIENT_RECORD), causing dependent events to reject as ORPHAN_PATIENT. Exact "
+            "semantic duplicates are detected via 16-byte blake2b digests.",
+            "Medication normalization strips strength, salt, and dosage-form tokens to produce sorted canonical "
+            "ingredients, matching metformin only on whole-word boundaries (\\bmetformin\\b, rejecting metforminx). "
+            "Lab normalization enforces one canonical unit per numeric LOINC code (4548-4 pinned to %), rejecting "
+            "incompatible units as WRONG_UNIT (14,650 rows in observations.csv) and non-finite numbers (NaN/Inf).",
         ],
     ),
     (
-        "4. Privacy Architecture and Threat Mitigations",
+        "IV. MATHEMATICAL RESEARCH FORMULATION",
         [
-            "Direct identifiers (FIRST, LAST, MAIDEN, SSN, DRIVERS, PASSPORT, ADDRESS, CITY, STATE, COUNTY, ZIP, "
-            "LAT, LON, ENCOUNTER, and PAYER) are dropped prior to database loading. Patient identifiers are replaced "
-            "using domain-separated HMAC-SHA256(key, 'patient\\0' + raw_id)[:32] with a locally generated 256-bit "
-            "key stored with 0600 permissions. The rejection ledger records only run_id, source_file, "
-            "logical_row_number, outcome, and primary_reason, ensuring zero raw identifiers appear in logs, "
-            "ledgers, or HTTP 422 validation responses.",
-            "Every count endpoint invokes apply_disclosure_gate(count, min_cohort_size=10), returning HTTP 403 "
-            "COHORT_TOO_SMALL for counts 0 through 9 without exposing the exact small count. Non-metformin drug "
-            "filters use exact ingredient token matching (list_contains(string_split(generic_name, ' + '), ?)) "
-            "rather than SQL LIKE wildcards. Because a static threshold of 10 does not prevent sequential "
-            "differencing attacks (e.g., Cohort A = 11 minus Subset B = 10 reveals 1 individual), production "
-            "deployment would require authenticated requester histories, set-overlap auditing, and formal "
-            "differential privacy.",
+            "Let P be accepted patients with birth date b(p), C be conditions, M be medications, and O be "
+            "observations. For each patient p, let t_0(p) = min{start_date(m) : m in M(p), is_metformin(m) = true}. "
+            "Exact 18th-birthday eligibility requires t_0(p) >= A_18(b(p)), where A_18 clamps Feb 29 to Feb 28 in "
+            "non-leap years. Eligible cohort E consists of distinct p satisfying: (1) t_0(p) exists and t_0(p) >= "
+            "A_18(b(p)); (2) exists c in C(p) with code(c) = '44054006'; and (3) exists o in O(p) with code(o) = "
+            "'4548-4', obs_type = 'numeric', unit = '%', value(o) > 5.7 (exact Decimal), and observed_date(o) > t_0(p).",
+            "To eliminate single-implementation bias, E is computed independently by parameterized DuckDB SQL "
+            "(sql/research.sql) and a pure-Python oracle (cohortguard/oracle.py), asserting |E_sql XOR E_py| = 0.",
         ],
     ),
     (
-        "5. Independent Verification, Results, and Public Deployment",
+        "V. PRIVACY ARCHITECTURE AND THREAT MITIGATIONS",
         [
-            "To eliminate single-implementation bias, CohortGuard computes the official research cohort using both "
-            "parameterized DuckDB SQL (sql/research.sql) and an independent pure-Python verifier (cohortguard/oracle.py) "
-            "and asserts exact patient_key set equality. On the full 1,891,032-row local dataset, end-to-end "
-            "ingestion and verification completed in 12.18 seconds with 100% row conservation across all four "
-            "tables (catching 70 STOP_BEFORE_START rows and 94 duplicates in medications.csv, plus 14,650 WRONG_UNIT "
-            "rows and 1,271 duplicates in observations.csv). Both SQL (18.62 ms) and the Python oracle (38.84 ms) "
-            "produced 66 distinct eligible patients.",
-            "The automated pytest suite (38 tests) and ruff linter (0 errors) pass across boundary dates, drug "
-            "word boundaries, unit rejections, crash recovery, and API suppression. For public evaluation without "
-            "exposing organizer data, a deterministic 35-patient synthetic demonstration mode (demo_bootstrap.py) is "
-            "deployed at https://cohortguard.vercel.app and verified in a fresh browser session.",
+            "Direct identifiers (FIRST, LAST, MAIDEN, SSN, DRIVERS, PASSPORT, ADDRESS, ZIP, LAT, LON, ENCOUNTER, "
+            "PAYER) are dropped before database loading. Patient IDs are replaced via domain-separated "
+            "HMAC-SHA256(key, 'patient\\0' + raw_id)[:32] using a local 0600 256-bit key. The rejection ledger stores "
+            "only row indices and reason enums. Every count endpoint enforces |E| >= 10, returning HTTP 403 "
+            "COHORT_TOO_SMALL otherwise without echoing small counts or raw inputs. Non-metformin drug filters use "
+            "exact token matching (list_contains(string_split(generic_name, ' + '), ?)) instead of SQL LIKE.",
+            "Differencing Threat: A static threshold of 10 does not prevent sequential differencing (e.g., Cohort A = 11 "
+            "minus Subset B = 10 reveals 1 individual). Production multi-user deployment would require authenticated "
+            "query histories, canonical overlap auditing, and formal differential privacy.",
         ],
     ),
     (
-        "6. Limitations, Omitted Features, and AI Usage Summary",
+        "VI. EXPERIMENTAL RESULTS AND PUBLIC DEPLOYMENT",
         [
-            "Limitations: CohortGuard is a single-user local research prototype, not HIPAA- or GDPR-certified "
-            "clinical software, and pseudonymization does not constitute formal anonymization. Optional date "
-            "shifting was intentionally omitted so constant day offsets cannot perturb 18th-birthday classification "
-            "boundaries. AI assistance (Antigravity / Gemini Hydrogen Medium) was used to scaffold modules, SQL, "
-            "tests, and UI; defects caught during verification included DuckDB empty-table read_csv failures, "
-            "DrugFilter LIKE wildcard over-matching, and inline style CSP violations, all of which were fixed and "
-            "re-tested locally.",
+            "Tables I and II summarize observed results on the local 1,891,032-row official dataset (macOS arm64, "
+            "Python 3.12.13, DuckDB 2.0.1) versus the public 35-patient synthetic demonstration deployed at "
+            "https://cohortguard.vercel.app (zero organizer data uploaded). All 38 pytest tests and ruff lint checks "
+            "pass, and the Research Proof Card (proof_card.json) binds conservation, oracle equality, and rules.",
+        ],
+    ),
+    (
+        "VII. LIMITATIONS, OMISSIONS, AND AI DISCLOSURE",
+        [
+            "CohortGuard is a single-user prototype, not HIPAA/GDPR certified software. Optional date shifting was "
+            "omitted so constant day offsets cannot perturb 18th-birthday boundaries. AI assistance (Antigravity / "
+            "Gemini Hydrogen Medium) scaffolded modules, SQL, tests, and UI; defects caught and fixed locally "
+            "included DuckDB empty-table read_csv errors, DrugFilter LIKE wildcard over-matching, and CSP inline "
+            "style blocks. All outputs and tests were executed and verified directly.",
+        ],
+    ),
+    (
+        "REFERENCES",
+        [
+            "[1] MITRE Corporation, 'Coherent Data Set (Synthea),' Registry of Open Data on AWS, CC BY 4.0.",
+            "[2] SNOMED International, 'SNOMED CT 44054006: Diabetes mellitus type 2'; Regenstrief Institute, 'LOINC 4548-4: Hemoglobin A1c.'",
+            "[3] H. Krawczyk, M. Bellare, and R. Canetti, 'HMAC: Keyed-Hashing for Message Authentication,' RFC 2104, 1997.",
+            "[4] M. Raasveldt and H. Muhleisen, 'DuckDB: an Embeddable Analytical Database,' ACM SIGMOD, 2019.",
         ],
     ),
 ]
 
 
+def _set_two_columns(section) -> None:
+    sectPr = section._sectPr
+    cols = OxmlElement("w:cols")
+    cols.set(qn("w:num"), "2")
+    cols.set(qn("w:space"), "360")
+    sectPr.append(cols)
+
+
 def build_docx(path: Path) -> None:
     doc = Document()
-    for sec in doc.sections:
-        sec.top_margin = Inches(1.0)
-        sec.bottom_margin = Inches(1.0)
-        sec.left_margin = Inches(1.0)
-        sec.right_margin = Inches(1.0)
+    sec0 = doc.sections[0]
+    for s in (sec0,):
+        s.top_margin = Inches(0.75)
+        s.bottom_margin = Inches(0.75)
+        s.left_margin = Inches(0.75)
+        s.right_margin = Inches(0.75)
 
     normal = doc.styles["Normal"]
     normal.font.name = "Times New Roman"
-    normal.font.size = Pt(11)
+    normal.font.size = Pt(9.5)
     normal.font.color.rgb = RGBColor(0, 0, 0)
 
-    title = doc.add_paragraph()
-    r = title.add_run("CohortGuard: A Privacy-First Clinical Data Normalization and Aggregate Query Platform")
-    r.bold = True
-    r.font.name = "Times New Roman"
-    r.font.size = Pt(14)
-    r.font.color.rgb = RGBColor(0, 0, 0)
+    p_title = doc.add_paragraph()
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    rt = p_title.add_run(TITLE)
+    rt.bold = True
+    rt.font.name = "Times New Roman"
+    rt.font.size = Pt(14)
 
-    meta = doc.add_paragraph()
-    rm = meta.add_run(
-        "Author: Aditya Srivastava (IIIT Nagpur) | Dumroo.ai Hackathon 2026 (Problem 3)\n"
-        "Repository: https://github.com/adisri19/cohortguard | Live Demo: https://cohortguard.vercel.app"
-    )
-    rm.font.name = "Times New Roman"
-    rm.font.size = Pt(10)
-    rm.font.color.rgb = RGBColor(0, 0, 0)
+    p_auth = doc.add_paragraph()
+    p_auth.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    ra = p_auth.add_run(f"{AUTHOR_LINE}\n{LINKS_LINE}")
+    ra.font.name = "Times New Roman"
+    ra.font.size = Pt(9.5)
 
-    for heading, paras in SECTIONS:
+    p_abs = doc.add_paragraph(ABSTRACT)
+    p_abs.paragraph_format.space_after = Pt(3)
+    p_idx = doc.add_paragraph(INDEX_TERMS)
+    p_idx.paragraph_format.space_after = Pt(6)
+
+    sec1 = doc.add_section(WD_SECTION.CONTINUOUS)
+    sec1.top_margin = Inches(0.75)
+    sec1.bottom_margin = Inches(0.75)
+    sec1.left_margin = Inches(0.75)
+    sec1.right_margin = Inches(0.75)
+    _set_two_columns(sec1)
+
+    for heading, paras in BODY_SECTIONS:
         h = doc.add_paragraph()
-        h.paragraph_format.space_before = Pt(8)
-        h.paragraph_format.space_after = Pt(3)
+        h.paragraph_format.space_before = Pt(6)
+        h.paragraph_format.space_after = Pt(2)
         rh = h.add_run(heading)
         rh.bold = True
         rh.font.name = "Times New Roman"
-        rh.font.size = Pt(12)
-        rh.font.color.rgb = RGBColor(0, 0, 0)
-
-        for p_text in paras:
-            p = doc.add_paragraph(p_text)
-            p.paragraph_format.space_after = Pt(5)
-            p.paragraph_format.line_spacing = 1.15
+        rh.font.size = Pt(10)
+        for text in paras:
+            p = doc.add_paragraph(text)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.line_spacing = 1.08
 
     doc.save(str(path))
 
 
 def build_pdf(path: Path) -> None:
-    doc = SimpleDocTemplate(
-        str(path),
-        pagesize=LETTER,
-        leftMargin=1.0 * inch,
-        rightMargin=1.0 * inch,
-        topMargin=0.9 * inch,
-        bottomMargin=0.9 * inch,
-    )
-    title_st = ParagraphStyle("T", fontName="Times-Bold", fontSize=14, leading=17, textColor=colors.black, spaceAfter=4)
-    meta_st = ParagraphStyle("M", fontName="Times-Roman", fontSize=10, leading=13, textColor=colors.black, spaceAfter=10)
-    h_st = ParagraphStyle("H", fontName="Times-Bold", fontSize=12, leading=15, textColor=colors.black, spaceBefore=8, spaceAfter=4)
-    body_st = ParagraphStyle("B", fontName="Times-Roman", fontSize=10.5, leading=13.5, textColor=colors.black, spaceAfter=5)
+    doc = BaseDocTemplate(str(path), pagesize=LETTER)
+    margin = 0.65 * inch
+    col_gap = 0.25 * inch
+    usable_w = LETTER[0] - 2 * margin
+    col_w = (usable_w - col_gap) / 2
+    usable_h = LETTER[1] - 2 * margin
+
+    # Page 1: top 1-col header frame (2.55 in) + two bottom columns
+    header_h = 2.55 * inch
+    body1_h = usable_h - header_h - 0.1 * inch
+    p1_frames = [
+        Frame(margin, margin + body1_h + 0.1 * inch, usable_w, header_h, id="p1_head", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        Frame(margin, margin, col_w, body1_h, id="p1_c1", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        Frame(margin + col_w + col_gap, margin, col_w, body1_h, id="p1_c2", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+    ]
+    # Subsequent pages: full-height two columns
+    pn_frames = [
+        Frame(margin, margin, col_w, usable_h, id="pn_c1", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        Frame(margin + col_w + col_gap, margin, col_w, usable_h, id="pn_c2", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+    ]
+    doc.addPageTemplates([
+        PageTemplate(id="FirstPage", frames=p1_frames),
+        PageTemplate(id="LaterPages", frames=pn_frames),
+    ])
+
+    t_st = ParagraphStyle("T", fontName="Times-Bold", fontSize=13.5, leading=16, alignment=1, textColor=colors.black, spaceAfter=4)
+    a_st = ParagraphStyle("A", fontName="Times-Roman", fontSize=9, leading=11.5, alignment=1, textColor=colors.black, spaceAfter=6)
+    abs_st = ParagraphStyle("Abs", fontName="Times-Roman", fontSize=8.5, leading=10.8, textColor=colors.black, spaceAfter=4)
+    h_st = ParagraphStyle("H", fontName="Times-Bold", fontSize=9.5, leading=12, textColor=colors.black, spaceBefore=6, spaceAfter=2, keepWithNext=True)
+    b_st = ParagraphStyle("B", fontName="Times-Roman", fontSize=8.8, leading=11.0, textColor=colors.black, spaceAfter=4, alignment=4)
+    cap_st = ParagraphStyle("Cap", fontName="Times-Bold", fontSize=8.2, leading=10, textColor=colors.black, spaceBefore=4, spaceAfter=2, alignment=1)
 
     story = [
-        Paragraph("CohortGuard: A Privacy-First Clinical Data Normalization and Aggregate Query Platform", title_st),
-        Paragraph(
-            "Author: Aditya Srivastava (IIIT Nagpur) | Dumroo.ai Hackathon 2026 (Problem 3)<br/>"
-            "Repository: https://github.com/adisri19/cohortguard | Live Demo: https://cohortguard.vercel.app",
-            meta_st,
-        ),
+        NextPageTemplate("LaterPages"),
+        Paragraph(TITLE, t_st),
+        Paragraph(f"{AUTHOR_LINE}<br/>{LINKS_LINE}", a_st),
+        Paragraph(ABSTRACT, abs_st),
+        Paragraph(INDEX_TERMS, abs_st),
+        FrameBreak(),
     ]
-    for heading, paras in SECTIONS:
+
+    for heading, paras in BODY_SECTIONS:
         story.append(Paragraph(heading, h_st))
         for p_text in paras:
-            story.append(Paragraph(p_text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"), body_st))
+            safe = p_text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            story.append(Paragraph(safe, b_st))
+        if heading.startswith("VI."):
+            story.append(Paragraph("TABLE I. LOCAL FULL-DATASET ROW CONSERVATION (1,891,032 ROWS)", cap_st))
+            t1 = Table(
+                [
+                    ["File", "Source", "Accepted", "Rej.", "Dups", "OK"],
+                    ["patients.csv", "3,539", "3,539", "0", "0", "Yes"],
+                    ["conditions.csv", "35,874", "35,874", "0", "0", "Yes"],
+                    ["medications.csv", "371,210", "371,046", "70", "94", "Yes"],
+                    ["observations.csv", "1,480,409", "1,464,488", "14,650", "1,271", "Yes"],
+                ],
+                colWidths=[0.95 * inch, 0.58 * inch, 0.60 * inch, 0.42 * inch, 0.40 * inch, 0.35 * inch],
+            )
+            t1.setStyle(TableStyle([
+                ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
+                ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
+                ("FONTSIZE", (0, 0), (-1, -1), 7.2),
+                ("TEXTCOLOR", (0, 0), (-1, -1), colors.black),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.black),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]))
+            story.append(t1)
+            story.append(Spacer(1, 4))
+            story.append(Paragraph("TABLE II. VERIFIED BENCHMARKS (LOCAL VS. PUBLIC DEMO)", cap_st))
+            t2 = Table(
+                [
+                    ["Benchmark / Gate", "Observed Result"],
+                    ["Local Pipeline (1.89M)", "12.18 s · 66 distinct patients"],
+                    ["SQL vs. Python Oracle", "18.62 ms / 38.84 ms (exact match)"],
+                    ["Public Vercel Demo", "22 synthetic pts · HTTP 200 / 403"],
+                    ["Automated Suite", "38 passed (0.80 s) · ruff 0 errors"],
+                ],
+                colWidths=[1.35 * inch, 1.95 * inch],
+            )
+            t2.setStyle(TableStyle([
+                ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
+                ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
+                ("FONTSIZE", (0, 0), (-1, -1), 7.2),
+                ("TEXTCOLOR", (0, 0), (-1, -1), colors.black),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.black),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]))
+            story.append(t2)
 
-    story.append(Spacer(1, 6))
-    tbl = Table(
-        [
-            ["Source File", "Logical Rows", "Accepted", "Rejected", "Duplicates", "Conserved"],
-            ["patients.csv", "3,539", "3,539", "0", "0", "Yes"],
-            ["conditions.csv", "35,874", "35,874", "0", "0", "Yes"],
-            ["medications.csv", "371,210", "371,046", "70", "94", "Yes"],
-            ["observations.csv", "1,480,409", "1,464,488", "14,650", "1,271", "Yes"],
-        ],
-        colWidths=[1.35 * inch, 1.05 * inch, 1.05 * inch, 0.95 * inch, 1.05 * inch, 0.95 * inch],
-    )
-    tbl.setStyle(
-        TableStyle([
-            ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
-            ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
-            ("FONTSIZE", (0, 0), (-1, -1), 9.5),
-            ("TEXTCOLOR", (0, 0), (-1, -1), colors.black),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.black),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ])
-    )
-    story.append(tbl)
     doc.build(story)
 
 

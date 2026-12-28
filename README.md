@@ -6,7 +6,7 @@
 
 *Built for Dumroo.ai Hackathon 2026 · Problem 3: Mini Clinical Data Platform*
 
-**Live Public Demo (Synthetic Mode):** https://cohortguard.vercel.app &nbsp;|&nbsp; **Repository:** https://github.com/adisri19/cohortguard
+**Live Public Demo (Synthetic Mode):** https://cohortguard.vercel.app &nbsp;|&nbsp; **Demo Video:** [CohortGuard_Demo.mp4](submission/CohortGuard_Demo.mp4) &nbsp;|&nbsp; **Repository:** https://github.com/adisri19/cohortguard
 
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-2.0.1-FFF000?logo=duckdb&logoColor=black)
@@ -372,6 +372,23 @@ ruff check cohortguard tests
 - [`tests/test_ingestion_and_recovery.py`](tests/test_ingestion_and_recovery.py): Spaces in paths, UTF-8 BOM, CRLF, quoted commas/embedded newlines, conflicting patient quarantine, missing-header failure preserving previous valid `curated.duckdb`, and redacted ledger checks.
 - [`tests/test_privacy_and_api.py`](tests/test_privacy_and_api.py): Cross-table HMAC stability, namespace separation, canary PII absence, `0`/`1`/`9` suppression vs. `10` release, sanitized `422` errors (no SQL-injection reflection), `503` readiness, and 5 bad-input demo scenarios.
 
+### Atomic Publication & Public Vercel Deployment Architecture
+
+```mermaid
+flowchart LR
+    subgraph Local["Local Official Dataset Mode"]
+        RAW["4 CSVs (1.89M rows)"] --> CAND[".candidate_run_id.duckdb<br/>FK & Conservation Check"]
+        CAND -->|"os.replace (atomic)"| CUR["var/curated.duckdb"]
+        CAND -. "Validation Error" .-> CLEAN["Unlink Candidate<br/>Keep Prior Snapshot"]
+    end
+
+    subgraph Cloud["Public Synthetic Demo (https://cohortguard.vercel.app)"]
+        EDGE["Vercel HTTPS Edge"] --> ASGI["api/index.py (FastAPI)<br/>CSP + Rate Limit + 16KB Cap"]
+        ASGI --> BOOT["demo_bootstrap.py<br/>35-Patient Synthetic Fixture"]
+        BOOT --> TMP["/tmp/cohortguard_demo/curated.duckdb"]
+    end
+```
+
 ### Atomic Publication & Crash Recovery
 Candidate stores are built at `var/.candidate_<run_id>.duckdb`, validated for foreign-key integrity and 4-table row conservation, checked for mid-run source file changes, and atomically swapped via `os.replace`. Any failure cleans up the candidate and leaves the prior valid `curated.duckdb` intact.
 
@@ -392,6 +409,10 @@ Candidate stores are built at `var/.candidate_<run_id>.duckdb`, validated for fo
 ## 10. Attribution & Documentation Index
 
 - **Dataset Attribution:** [Coherent Data Set, MITRE](https://registry.opendata.aws/synthea-coherent-data/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Raw CSVs, `.duckdb` stores, and `.hmac.key` files are strictly gitignored and never uploaded.
+- **Research Manuscripts & Submission Artifacts:**
+  - [IEEE-Style Two-Column Research Paper (PDF)](CohortGuard_Technical_Proposal.pdf) &nbsp;|&nbsp; [Editable DOCX](CohortGuard_Technical_Proposal.docx)
+  - [Official One-Page Hackathon Proposal (PDF)](CohortGuard_Solution_Proposal.pdf)
+  - [Playable End-to-End Demo Video (MP4)](submission/CohortGuard_Demo.mp4)
 - **Supporting Docs:**
   - [One-Page Design, Limits & AI Summary](docs/ONE_PAGE.md)
   - [Chronological AI Usage Log](docs/AI_LOG.md)
