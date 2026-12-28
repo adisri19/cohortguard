@@ -1,4 +1,4 @@
-"""Generate the exact 1-page CohortGuard_Solution_Proposal.pdf using ReportLab."""
+"""Generate the exact 1-page CohortGuard_Solution_Proposal.pdf in IEEE two-column monochrome format."""
 
 from __future__ import annotations
 
@@ -6,118 +6,136 @@ from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import (
-    HRFlowable,
+    BaseDocTemplate,
+    Frame,
+    FrameBreak,
+    PageTemplate,
     Paragraph,
-    SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
 )
 
-TEAL = colors.HexColor("#0F766E")
-SLATE = colors.HexColor("#0F172A")
-MUTED = colors.HexColor("#475569")
-LIGHT_BG = colors.HexColor("#F8FAFC")
-BORDER = colors.HexColor("#CBD5E1")
+REPO_URL = "https://github.com/adisri19/cohortguard"
+DEMO_URL = "https://cohortguard.vercel.app"
+VIDEO_URL = "https://drive.google.com/file/d/1_o3ThIB6oZMQjhO1wOncu53s4IOCx2Oi/view?usp=sharing"
 
 
 def build_proposal(out_path: Path) -> None:
-    doc = SimpleDocTemplate(
-        str(out_path),
-        pagesize=LETTER,
-        leftMargin=0.48 * inch,
-        rightMargin=0.48 * inch,
-        topMargin=0.42 * inch,
-        bottomMargin=0.38 * inch,
+    doc = BaseDocTemplate(str(out_path), pagesize=LETTER)
+    margin = 0.55 * inch
+    col_gap = 0.22 * inch
+    usable_w = LETTER[0] - 2 * margin
+    col_w = (usable_w - col_gap) / 2
+    usable_h = LETTER[1] - 2 * margin
+
+    header_h = 1.45 * inch
+    body_h = usable_h - header_h - 0.08 * inch
+    frames = [
+        Frame(margin, margin + body_h + 0.08 * inch, usable_w, header_h, id="head", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        Frame(margin, margin, col_w, body_h, id="c1", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        Frame(margin + col_w + col_gap, margin, col_w, body_h, id="c2", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+    ]
+    doc.addPageTemplates([PageTemplate(id="IEEE1Page", frames=frames)])
+
+    t_st = ParagraphStyle("T", fontName="Times-Bold", fontSize=12.5, leading=14.5, alignment=1, textColor=colors.black, spaceAfter=3)
+    a_st = ParagraphStyle("A", fontName="Times-Roman", fontSize=8.3, leading=10.5, alignment=1, textColor=colors.black, spaceAfter=4)
+    abs_st = ParagraphStyle("Abs", fontName="Times-Roman", fontSize=8.0, leading=9.8, textColor=colors.black, spaceAfter=3, alignment=4)
+    h_st = ParagraphStyle("H", fontName="Times-Bold", fontSize=9.6, leading=12, textColor=colors.black, spaceBefore=6, spaceAfter=2.5, keepWithNext=True)
+    b_st = ParagraphStyle("B", fontName="Times-Roman", fontSize=9.1, leading=11.4, textColor=colors.black, spaceAfter=4.5, alignment=4)
+    cap_st = ParagraphStyle("Cap", fontName="Times-Bold", fontSize=8.0, leading=9.8, textColor=colors.black, spaceBefore=4, spaceAfter=2.5, alignment=1)
+
+    links_html = (
+        f'Repo: <a href="{REPO_URL}"><u>{REPO_URL}</u></a> | '
+        f'Live: <a href="{DEMO_URL}"><u>{DEMO_URL}</u></a> | '
+        f'Video: <a href="{VIDEO_URL}"><u>Demo Video (Drive)</u></a>'
     )
-    styles = getSampleStyleSheet()
-    title_st = ParagraphStyle("CGTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=15, textColor=SLATE, leading=18)
-    sub_st = ParagraphStyle("CGSub", parent=styles["Normal"], fontName="Helvetica", fontSize=8.5, textColor=TEAL, leading=11)
-    h_st = ParagraphStyle("CGH", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=9.2, textColor=TEAL, spaceBefore=5, spaceAfter=2, leading=11)
-    body_st = ParagraphStyle("CGBody", parent=styles["Normal"], fontName="Helvetica", fontSize=8.0, textColor=SLATE, leading=10.2, spaceAfter=3)
-    small_st = ParagraphStyle("CGSmall", parent=styles["Normal"], fontName="Helvetica", fontSize=7.6, textColor=MUTED, leading=9.5)
 
-    story = [
-        Paragraph("CohortGuard: Privacy-First Mini Clinical Data Platform", title_st),
-        Paragraph(
-            'Aditya Srivastava (IIIT Nagpur) · Dumroo.ai Hackathon 2026 (Problem 3)<br/>'
-            'Live: <a href="https://cohortguard.vercel.app"><u>https://cohortguard.vercel.app</u></a> · '
-            'Repo: <a href="https://github.com/adisri19/cohortguard"><u>https://github.com/adisri19/cohortguard</u></a> · '
-            'Video: <a href="https://drive.google.com/file/d/1_o3ThIB6oZMQjhO1wOncu53s4IOCx2Oi/view?usp=sharing"><u>Demo Video (Drive)</u></a>',
-            sub_st,
-        ),
-        Spacer(1, 4),
-        HRFlowable(width="100%", thickness=1.2, color=TEAL, spaceAfter=5),
-        Paragraph("1. Problem & Solution Architecture", h_st),
-        Paragraph(
-            "<b>Problem:</b> Ingest four synthetic clinical CSVs (1,891,032 rows), audit every dropped record, normalize dates/drugs/units, "
-            "pseudonymize identifiers, answer the Type 2 Diabetes + Metformin + HbA1c &gt; 5.7% cohort question, and serve an aggregate-only "
-            "API suppressing cohorts &lt; 10. <b>Architecture:</b> A local-first modular monolith: streaming Python 3.12 normalization &rarr; "
-            "ephemeral 0700 staging &rarr; atomic DuckDB 2.0 store (<i>curated.duckdb</i>) &rarr; FastAPI aggregate API (<i>extra='forbid'</i>, "
-            "security headers, rate limit) &rarr; offline-ready HTML/JS dashboard.",
-            body_st,
-        ),
-        Paragraph("2. Data Correctness & Normalization Methodology", h_st),
-        Paragraph(
-            "<b>Calendar & Age:</b> Strict ISO parser preserves <i>as-written</i> calendar dates without UTC offset conversion; age uses exact "
-            "completed calendar years at earliest valid metformin <i>START</i> (Feb 29 clamped to Feb 28). <b>Drugs & Labs:</b> Whole-word "
-            "generic ingredient extraction (<i>\\bmetformin\\b</i> rejects substrings like <i>metforminx</i>); one canonical unit per numeric "
-            "LOINC code (4548-4 &rarr; %, exact <i>DECIMAL(18,6)</i> &gt; 5.7; incompatible units rejected as <i>WRONG_UNIT</i>). "
-            "<b>Row Conservation:</b> Every source logical row receives one exclusive outcome (<i>ACCEPTED</i>, <i>REJECTED</i>, "
-            "<i>REMOVED_DUPLICATE</i>) in a redacted JSONL ledger. Conflicting patient birthdates are quarantined.",
-            body_st,
-        ),
-        Paragraph("3. Privacy Architecture & Differencing Analysis", h_st),
-        Paragraph(
-            "<b>Pseudonymization:</b> Domain-separated <i>HMAC-SHA256(key, 'patient\\0' + id)[:32]</i> using a local 0600 key; all direct "
-            "identifiers (names, addresses, SSNs, raw UUIDs) are dropped before DuckDB write. <b>Suppression:</b> Every count endpoint "
-            "enforces <i>count &ge; 10</i>, returning HTTP 403 <i>COHORT_TOO_SMALL</i> otherwise without echoing small counts or raw inputs. "
-            "<b>Differencing Risk:</b> Static thresholding does not block sequential differencing (e.g., Cohort A=11 minus Subset B=10 reveals "
-            "1 patient); production mitigation requires authenticated query history, canonical overlap auditing, and differential privacy.",
-            body_st,
-        ),
-        Paragraph("4. Verified Evidence & Original Contributions", h_st),
-    ]
-
-    tbl_data = [
-        ["Metric / Gate", "Observed Result (Local Official Dataset & Automated Suite)"],
-        ["Full-Dataset Run", "12.18 s wall time · 1,891,032 source rows · 100% conserved across all 4 tables"],
-        ["Data Quality Caught", "Meds: 70 STOP_BEFORE_START, 94 dups · Obs: 14,650 WRONG_UNIT, 1,271 dups"],
-        ["Research & Oracle", "66 distinct patients · SQL (18.62 ms) & pure-Python oracle (38.84 ms) exact set equality"],
-        ["Original Feature", "Research Proof Card (proof_card.json + /api/proof-card) + 5-scenario Bad-Input Lab"],
-        ["Automated Tests", "38 passed in 0.97s (pytest -v) · 0 lint errors (ruff check) · Public synthetic demo mode"],
-    ]
-    tbl = Table(tbl_data, colWidths=[1.45 * inch, 6.05 * inch])
+    tbl = Table(
+        [
+            ["Gate / Table", "Observed Verified Result"],
+            ["patients / cond", "3,539 / 35,874 accepted (100% conserved)"],
+            ["medications.csv", "371,046 acc · 70 STOP<START · 94 dups"],
+            ["observations.csv", "1,464,488 acc · 14,650 WRONG_UNIT · 1,271 dups"],
+            ["Research / Oracle", "66 pts (local) · 22 pts (public demo)"],
+            ["Tests / Lint", "38 passed (pytest) · 0 errors (ruff)"],
+        ],
+        colWidths=[1.15 * inch, 2.35 * inch],
+    )
     tbl.setStyle(
         TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), TEAL),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 7.6),
-            ("FONTNAME", (0, 1), (0, -1), "Helvetica-Bold"),
-            ("BACKGROUND", (0, 1), (-1, -1), LIGHT_BG),
-            ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
+            ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
+            ("FONTSIZE", (0, 0), (-1, -1), 7.2),
+            ("TEXTCOLOR", (0, 0), (-1, -1), colors.black),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.black),
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
         ])
     )
-    story.extend([
-        tbl,
-        Paragraph("5. Limitations, Omissions & Honest AI Usage Log", h_st),
+
+    story = [
+        Paragraph("CohortGuard: A Privacy-Preserving Clinical Data Platform for Reproducible Cohort Analysis", t_st),
+        Paragraph(f"Aditya Srivastava — Indian Institute of Information Technology, Nagpur (Dumroo.ai Hackathon 2026)<br/>{links_html}", a_st),
         Paragraph(
-            "<b>Limitations & Omissions:</b> Single-user local prototype (not HIPAA/GDPR certified). Optional <i>date shifting</i> was "
-            "intentionally omitted so constant day shifts cannot perturb 18th-birthday boundaries. <b>AI Usage (Antigravity / Gemini Hydrogen "
-            "Medium):</b> Used for scaffolding pipeline, DuckDB SQL, Python oracle, FastAPI/UI, and 38 tests. <b>Errors Caught & Fixed:</b> "
-            "(1) DuckDB <i>executemany</i>/<i>read_csv</i> failed on 0-row filtered tables (fixed with empty-table guards); (2) <i>DrugFilter</i> "
-            "originally used <i>LIKE %...%</i> (replaced with exact <i>list_contains(string_split(...))</i>); (3) inline <i>style</i> blocked "
-            "by strict CSP (replaced with CSS <i>.hidden</i> class). All outputs and tests were executed and verified locally.",
-            small_st,
+            "<b>Abstract—</b>CohortGuard ingests four synthetic clinical CSV extracts (1,891,032 source rows), normalizes "
+            "dates, generic medications, and laboratory units into an atomic DuckDB 2.0.1 store, records every dropped row "
+            "in a redacted JSONL ledger with 100% row conservation, pseudonymizes identifiers via domain-separated "
+            "HMAC-SHA256, and serves an aggregate-only FastAPI interface enforcing minimum cohort suppression (&lt;10).",
+            abs_st,
         ),
-    ])
+        FrameBreak(),
+        Paragraph("I. SYSTEM ARCHITECTURE &amp; DESIGN", h_st),
+        Paragraph(
+            "CohortGuard is a local-first modular monolith in Python 3.12, DuckDB 2.0.1, FastAPI 0.169, and offline "
+            "HTML/CSS/JS. Four trust boundaries isolate raw CSVs, ephemeral 0700 staging, atomic candidate DuckDB "
+            "publication (<i>os.replace</i> after FK and conservation checks), and a read-only API enforcing Pydantic "
+            "<i>extra='forbid'</i>, CSP (<i>default-src 'self'</i>), 16 KB POST caps, and 120 req/min rate limiting.",
+            b_st,
+        ),
+        Paragraph("II. DATA CORRECTNESS &amp; NORMALIZATION", h_st),
+        Paragraph(
+            "<b>Dates &amp; Age:</b> Strict ISO parser rejects impossible dates (<i>2019-02-29</i>, <i>T25:00:00Z</i>) and "
+            "preserves <i>as-written</i> calendar dates without UTC conversion; <i>STOP &lt; START</i> rejects (70 med rows). "
+            "Exact age at earliest valid metformin <i>START</i> clamps Feb 29 to Feb 28 in non-leap years. "
+            "<b>Drugs &amp; Labs:</b> Whole-word <i>\\bmetformin\\b</i> matching rejects substrings (<i>metforminx</i>). "
+            "Numeric LOINC <i>4548-4</i> requires unit <i>%</i> and exact <i>Decimal &gt; 5.7</i>; incompatible units reject "
+            "as <i>WRONG_UNIT</i> (14,650 obs rows). Conflicting birthdates quarantine; exact duplicates hash via 16B blake2b.",
+            b_st,
+        ),
+        Paragraph("III. PRIVACY &amp; DIFFERENCING ANALYSIS", h_st),
+        Paragraph(
+            "Direct identifiers (names, SSNs, addresses, raw IDs) drop before DB load; patient IDs map via "
+            "<i>HMAC-SHA256(key, 'patient\\0' + id)[:32]</i> (local 0600 key). Every count endpoint enforces "
+            "<i>|E| &ge; 10</i> (HTTP 403 <i>COHORT_TOO_SMALL</i> below 10 without echoing small counts). Non-metformin "
+            "drug filters use exact token matching (<i>list_contains(string_split(...))</i>). Static thresholding does "
+            "not block sequential differencing (e.g., A=11 minus B=10 reveals 1 person); production requires "
+            "authenticated query history, overlap auditing, and differential privacy.",
+            b_st,
+        ),
+        Paragraph("IV. VERIFIED EVIDENCE &amp; ORIGINALITY", h_st),
+        Paragraph(
+            "<b>Originality:</b> Research Proof Card (<i>proof_card.json</i> + <i>/api/proof-card</i>) and 5-scenario "
+            "Bad-Input Lab. <b>Public Demo:</b> 35-patient synthetic fixture at <i>cohortguard.vercel.app</i> (22 eligible, "
+            "0 organizer data). <b>Local Run:</b> 12.18 s on 1,891,032 rows; SQL (18.62 ms) and Python oracle (38.84 ms) "
+            "match on <b>66 distinct patients</b>.",
+            b_st,
+        ),
+        Paragraph("TABLE I. VERIFIED METRICS &amp; CONSERVATION", cap_st),
+        tbl,
+        Spacer(1, 3),
+        Paragraph("V. LIMITATIONS, OMISSIONS &amp; AI LOG", h_st),
+        Paragraph(
+            "<b>Omissions:</b> Single-user prototype (not HIPAA/GDPR certified). Optional <i>date shifting</i> omitted so "
+            "constant day shifts cannot perturb 18th-birthday boundaries. <b>AI Usage (Antigravity / Gemini Hydrogen "
+            "Medium):</b> Used for scaffolding code, SQL, tests, and UI. Defects caught and fixed locally: DuckDB "
+            "0-row <i>read_csv</i> errors, <i>DrugFilter</i> <i>LIKE</i> over-matching, and inline <i>style</i> CSP blocks.",
+            b_st,
+        ),
+    ]
     doc.build(story)
 
 

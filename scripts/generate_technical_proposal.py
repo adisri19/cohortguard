@@ -26,6 +26,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from reportlab.platypus import Image as RLImage
 
 TITLE = "CohortGuard: A Privacy-Preserving Clinical Data Platform for Reproducible Cohort Analysis"
 AUTHOR_LINE = "Aditya Srivastava — Indian Institute of Information Technology, Nagpur (Dumroo.ai Hackathon 2026)"
@@ -246,6 +247,14 @@ def build_docx(path: Path) -> None:
             p.paragraph_format.space_after = Pt(3)
             p.paragraph_format.line_spacing = 1.08
 
+    snap = Path(__file__).resolve().parent.parent / "docs" / "assets" / "production_live.png"
+    if snap.exists():
+        p_img = doc.add_paragraph()
+        p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img.add_run().add_picture(str(snap), width=Inches(3.1))
+        p_cap = doc.add_paragraph("Fig. 1. Live CohortGuard deployment in Synthetic Demo Mode (https://cohortguard.vercel.app).")
+        p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
     doc.save(str(path))
 
 
@@ -340,6 +349,11 @@ def build_pdf(path: Path) -> None:
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
             ]))
             story.append(t2)
+            snap = Path(__file__).resolve().parent.parent / "docs" / "assets" / "production_live.png"
+            if snap.exists():
+                story.append(Spacer(1, 4))
+                story.append(RLImage(str(snap), width=3.15 * inch, height=3.15 * inch))
+                story.append(Paragraph("Fig. 1. Live deployment at https://cohortguard.vercel.app (Synthetic Demo Mode).", cap_st))
 
     doc.build(story)
 
