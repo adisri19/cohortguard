@@ -26,8 +26,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-TITLE = "CohortGuard: Privacy-First Clinical Data Normalization, Row Conservation, and Aggregate Query Verification"
-AUTHOR_LINE = "Aditya Srivastava, IIIT Nagpur — Dumroo.ai Hackathon 2026 (Problem 3)"
+TITLE = "CohortGuard: A Privacy-Preserving Clinical Data Platform for Reproducible Cohort Analysis"
+AUTHOR_LINE = "Aditya Srivastava — Indian Institute of Information Technology, Nagpur (Dumroo.ai Hackathon 2026)"
 LINKS_LINE = "Repository: https://github.com/adisri19/cohortguard | Live Demo: https://cohortguard.vercel.app"
 ABSTRACT = (
     "Abstract—Clinical data pipelines ingesting multi-file electronic health record extracts must reconcile "
