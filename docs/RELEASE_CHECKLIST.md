@@ -9,4 +9,5 @@
 - [x] **P0 Clean Repo:** `.gitignore` blocks raw CSVs, `.duckdb`, `.hmac.key`, `.venv`, and `var/`.
 - [x] **P0 GitHub Push:** Verified commits pushed to `https://github.com/adisri19/cohortguard.git` (`main`).
 - [x] **P1 Public Deployment:** Live at `https://cohortguard.vercel.app` (synthetic demo mode, verified in fresh browser session).
-- [ ] **Owner Actions:** Record 2–4 min demo video (`CohortGuard_Demo.mp4`) using macOS `Cmd+Shift+5` / QuickTime + `docs/DEMO_SCRIPT.md` (browser agent produces screenshots only; `ffmpeg` not installed), attach resume, and submit before `15:00 IST` early bonus deadline.
+- [x] **P0 Demo Video:** Recorded live walkthrough of `https://cohortguard.vercel.app` as `CohortGuard_Demo.mp4` (`2.1 MB`, copied to `submission/CohortGuard_Demo.mp4`).
+- [ ] **Owner Actions:** Attach your resume and the files in `submission/` (`CohortGuard_Demo.mp4`, `CohortGuard_Solution_Proposal.pdf`, `CohortGuard_Technical_Proposal.pdf`/`.docx`, `REVIEWER_NOTES.md`) to the submission form before `15:00 IST` early bonus deadline.
