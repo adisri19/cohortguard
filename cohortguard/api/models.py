@@ -110,6 +110,7 @@ class HealthResponse(BaseModel):
     version: str
     ready: bool
     snapshot_id: str | None = None
+    mode: Literal["local_snapshot", "synthetic_demo"] = "local_snapshot"
 
 
 class BadInputDemoRequest(BaseModel):

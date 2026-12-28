@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import tempfile
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -100,6 +102,7 @@ def create_app(
     store_path: Path,
     min_cohort_size: int = DEFAULT_MIN_COHORT_SIZE,
     threads: int = 4,
+    demo_mode: bool = False,
 ) -> FastAPI:
     """Create the FastAPI app bound to a read-only curated DuckDB store."""
     app = FastAPI(
@@ -111,10 +114,42 @@ def create_app(
     app.state.store_path = store_path
     app.state.min_cohort_size = min_cohort_size
     app.state.threads = threads
+    app.state.mode = "synthetic_demo" if demo_mode else "local_snapshot"
+    rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+    rate_limit_max = 120
+    rate_limit_window_sec = 60.0
+    max_post_bytes = 16384
 
     @app.middleware("http")
-    async def _no_store_api_cache(request: Request, call_next):
+    async def _security_and_rate_limit(request: Request, call_next):
+        if request.url.path.startswith("/api/"):
+            if request.method == "POST":
+                content_len = request.headers.get("content-length")
+                if content_len and content_len.isdigit() and int(content_len) > max_post_bytes:
+                    return JSONResponse(
+                        status_code=413,
+                        content={"status": "error", "code": "PAYLOAD_TOO_LARGE", "message": "Request payload exceeds limit."},
+                    )
+            client_ip = request.client.host if request.client else "unknown"
+            now = time.monotonic()
+            bucket = rate_buckets[client_ip]
+            while bucket and (now - bucket[0]) > rate_limit_window_sec:
+                bucket.popleft()
+            if len(bucket) >= rate_limit_max:
+                return JSONResponse(
+                    status_code=429,
+                    content={"status": "error", "code": "RATE_LIMIT_EXCEEDED", "message": "Too many requests; please retry shortly."},
+                )
+            bucket.append(now)
+
         response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; style-src 'self'; script-src 'self'; "
+            "img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        )
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -164,14 +199,14 @@ def create_app(
             return JSONResponse(
                 status_code=200,
                 content=HealthResponse(
-                    status="ok", version=__version__, ready=True, snapshot_id=str(run_id)
+                    status="ok", version=__version__, ready=True, snapshot_id=str(run_id), mode=app.state.mode
                 ).model_dump(),
             )
         except StorageError:
             return JSONResponse(
                 status_code=503,
                 content=HealthResponse(
-                    status="not_ready", version=__version__, ready=False, snapshot_id=None
+                    status="not_ready", version=__version__, ready=False, snapshot_id=None, mode=app.state.mode
                 ).model_dump(),
             )
 
@@ -196,6 +231,7 @@ def create_app(
         base_info = {
             "question": OFFICIAL_QUESTION,
             "snapshot": summary["run_id"],
+            "mode": app.state.mode,
             "rules_version": summary["rules_version"],
             "verification_status": verification_status,
             "duration_ms": res.duration_ms,

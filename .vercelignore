@@ -1,0 +1,15 @@
+.venv
+var
+data
+coherent-clinical-data-csv
+*.duckdb
+*.duckdb.wal
+*.csv
+*.zip
+*.key
+.env
+tests
+docs
+__pycache__
+.pytest_cache
+.ruff_cache

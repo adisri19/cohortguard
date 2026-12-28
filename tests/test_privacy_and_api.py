@@ -155,3 +155,34 @@ def test_api_not_ready_returns_503(tmp_path: Path) -> None:
     assert r_health.status_code == 503
     assert r_health.json()["ready"] is False
     assert not missing_store.exists()
+
+
+def test_public_demo_bootstrap_and_security_headers(tmp_path: Path) -> None:
+    from cohortguard.demo_bootstrap import ensure_public_demo_store
+
+    store_path = ensure_public_demo_store(tmp_path / "demo")
+    client = TestClient(create_app(store_path, min_cohort_size=10, threads=1, demo_mode=True))
+
+    r_h = client.get("/api/health")
+    assert r_h.status_code == 200
+    assert r_h.json()["mode"] == "synthetic_demo"
+    assert r_h.headers.get("x-content-type-options") == "nosniff"
+    assert r_h.headers.get("x-frame-options") == "DENY"
+    assert r_h.headers.get("referrer-policy") == "no-referrer"
+    assert "default-src 'self'" in (r_h.headers.get("content-security-policy") or "")
+
+    r_res = client.get("/api/research")
+    assert r_res.status_code == 200
+    assert r_res.json()["count"] == 22
+    assert r_res.json()["verification_status"] == "VERIFIED"
+
+    r_small = client.post("/api/cohorts/count", json={"filters": [{"kind": "diagnosis", "code": "9990001"}]})
+    assert r_small.status_code == 403
+    assert r_small.json()["code"] == "COHORT_TOO_SMALL"
+
+    r_big = client.post(
+        "/api/cohorts/count",
+        content="{" + " " * 20000 + "}",
+        headers={"Content-Type": "application/json", "Content-Length": "20002"},
+    )
+    assert r_big.status_code == 413
