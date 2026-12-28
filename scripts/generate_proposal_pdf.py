@@ -44,7 +44,7 @@ def build_proposal(out_path: Path) -> None:
         Paragraph("CohortGuard: Privacy-First Mini Clinical Data Platform", title_st),
         Paragraph(
             "Aditya Srivastava (IIIT Nagpur) · Dumroo.ai Hackathon 2026 (Problem 3) · "
-            "Repo: https://github.com/adisri19/cohortguard",
+            "Live: https://cohortguard.vercel.app · Repo: https://github.com/adisri19/cohortguard",
             sub_st,
         ),
         Spacer(1, 4),

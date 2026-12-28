@@ -6,6 +6,8 @@
 
 *Built for Dumroo.ai Hackathon 2026 · Problem 3: Mini Clinical Data Platform*
 
+**Live Public Demo (Synthetic Mode):** https://cohortguard.vercel.app &nbsp;|&nbsp; **Repository:** https://github.com/adisri19/cohortguard
+
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-2.0.1-FFF000?logo=duckdb&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.169-009688?logo=fastapi&logoColor=white)
@@ -288,11 +290,11 @@ sequenceDiagram
 ### Live Dashboard Screenshots
 
 <details>
-<summary>View live Privacy & Bad-Input Lab screenshots (captured from http://127.0.0.1:8000/)</summary>
+<summary>View live production &amp; Privacy Lab screenshots (captured from https://cohortguard.vercel.app and local server)</summary>
 
-| Wrong HbA1c Unit (`mmol/mol`) | Small Cohort (`< 10` Suppression) |
-|---|---|
-| ![Wrong Unit Demo](docs/assets/privacy_lab_wrong_unit.png) | ![Small Cohort Suppression](docs/assets/privacy_lab_small_cohort.png) |
+| Live Production (`https://cohortguard.vercel.app`) | Privacy Lab: Wrong HbA1c Unit | Privacy Lab: Small Cohort (`< 10`) |
+|---|---|---|
+| ![Live Production](docs/assets/production_live.png) | ![Wrong Unit Demo](docs/assets/privacy_lab_wrong_unit.png) | ![Small Cohort Suppression](docs/assets/privacy_lab_small_cohort.png) |
 
 </details>
 
