@@ -12,6 +12,14 @@
     });
   });
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function showBox(el, cls, html) {
     el.className = "result-box visible " + cls;
     el.innerHTML = html;
@@ -106,7 +114,7 @@
             <tr><th>Row Conservation</th><td>${di.all_tables_conserved ? "VERIFIED (All 4 tables)" : "FAILED"} — ${(di.accepted_rows_total || 0).toLocaleString()} accepted / ${(di.source_logical_rows_total || 0).toLocaleString()} source rows</td></tr>
             <tr><th>Oracle Verification</th><td><strong>${ov.status || "NOT_VERIFIED"}</strong> (SQL ${ov.sql_duration_ms ?? "-"} ms · Python ${ov.oracle_duration_ms ?? "-"} ms · Set Equality: ${ov.set_equality ? "true" : "false"})</td></tr>
             <tr><th>Privacy Controls</th><td>HMAC-SHA256 domain-separated · Min cohort ${data.privacy_policy?.min_cohort_size ?? 10} · Direct identifiers dropped</td></tr>
-            <tr><th>Reproduce Command</th><td><code>${data.reproduce_command || "python -m cohortguard run --data-dir <DATA_DIR>"}</code></td></tr>
+            <tr><th>Reproduce Command</th><td><code>${escapeHtml(data.reproduce_command || "python -m cohortguard run --data-dir <DATA_DIR>")}</code></td></tr>
           </tbody>
         </table>`;
     } catch {
